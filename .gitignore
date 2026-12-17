@@ -11,3 +11,10 @@ __pycache__/
 skills/stick-figure/engine/template/seg/
 skills/stick-figure/engine/template/stills/
 skills/stick-figure/engine/template/silent.mp4
+
+# studio
+studio/node_modules/
+studio/**/dist/
+studio.config.json
+projects/
+out/

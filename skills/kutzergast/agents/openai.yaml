@@ -1,0 +1,4 @@
+interface:
+  display_name: "kutzergast"
+  short_description: "Direct, animate and render original science shorts"
+  default_prompt: "Use $kutzergast to make an original 49-second narrated animated science explainer with voice-led pacing, music, synchronized effects and a finished MP4."

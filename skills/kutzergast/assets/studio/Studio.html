@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finn / kutzergast</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto 32px;width:min(94%,135vh,1400px);color:#f6f5ff;background:#0b0a13;font:15px system-ui,sans-serif}header,section,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0}header{justify-content:space-between;margin:22px 0}strong{font-size:21px;letter-spacing:-1px}i{color:#dbfe62;font-style:normal}canvas{display:block;width:100%;border-radius:14px;background:#120e23;box-shadow:0 0 0 1px #42325f}nav{gap:6px}button,select,label{border-radius:9px;padding:10px 14px;color:#f5f3ff;background:#211e33;border:1px solid #373250;font:inherit;cursor:pointer}button[aria-current=true],#play{background:#d9fa67;border-color:transparent;color:#141817;font-weight:700}button:hover,label:hover{border-color:#dbfe62}#range{flex:1;accent-color:#dbfe62;min-width:120px}output{font:14px monospace}small{font-size:13px;color:#bcb6d3}#seek{flex:1;min-width:140px}#track{color:#ddd7f7}a{color:#dbfe62}#name{max-width:100%;font-weight:600}#err{color:#ffa294}#poster{display:none}@media(max-width:610px){button,select,label{font-size:13px;padding:9px}section{gap:6px}output{width:100%}}
+</style>
+<header><strong><i>✦</i> Finn / kutzergast</strong><select id="name" aria-label="Film"></select></header>
+<canvas id="movie" width="1920" height="1080"></canvas>
+<section>
+<button id="play">Play</button><button aria-label="Back one frame" id="back">←</button><button aria-label="Forward one frame" id="next">→</button>
+<input type="range" id="range" min="0" value="0" aria-label="Playhead"><output id="clock"></output>
+</section>
+<nav id="shots" aria-label="Jump to shot"></nav>
+<section><button id="save">Save PNG</button><label>Add local audio<input type="file" hidden accept="audio/*" id="music"></label><small id="track">Silent preview</small></section>
+<small>Step through frames with ← and →. Playback can skip frames on slower devices. The MP4 renderer draws every frame. Open SKILL.md for the workflow.</small>
+<p id="err" role="alert"></p>
+<script>window.onerror=m=>document.getElementById('err').textContent=m</script>
+<script src="coastlines.js"></script><script src="main.js"></script><script src="room.js"></script><script src="world.js"></script><script src="end.js"></script><script src="eclipse.js"></script><script src="films.js"></script><script src="episode.js"></script><script src="timeline.js"></script>
+<script>
+const $=id=>document.getElementById(id),slider=$('range'),selector=$('name'),snd=new Audio()
+let info,at=-1,playing=false,origin,request
+function display(i){
+ i=sat(round(i),0,info.frames-1)
+ if(i===at)return
+ at=i;slider.value=at;expose(at/fps,1)
+ $('clock').textContent=(at/fps).toFixed(2)+'s / '+info.duration+'s  ·  '+String(at).padStart(4,'0')
+ let id=info.markers.findLastIndex(([t])=>round(t*fps)<=at)
+ Array.from($('shots').children).forEach((b,j)=>b.setAttribute('aria-current',String(id===j)))
+}
+function pause(){playing=false;cancelAnimationFrame(request);snd.pause();$('play').textContent='Play'}
+function jump(i){pause();display(i);if(snd.src)snd.currentTime=at/fps}
+function tick(){if(!playing)return;let t=(performance.now()-origin)/1000
+ if(t>=info.duration){jump(info.frames-1);return}
+ display(floor(t*fps));request=requestAnimationFrame(tick)}
+function toggle(){
+ if(playing)return pause()
+ if(at>=info.frames-1)jump(0)
+ if(snd.src){snd.currentTime=at/fps;snd.play().catch(()=>{$('track').textContent='Audio unavailable'})}
+ playing=true;origin=performance.now()-at/fps*1000;$('play').textContent='Pause';tick()
+}
+function loadFilm(){
+ pause();info=selectFilm(selector.value);slider.max=info.frames-1;at=-1;$('shots').replaceChildren()
+ if(snd.src){URL.revokeObjectURL(snd.src);snd.removeAttribute('src');snd.load();$('music').value='';$('track').textContent='Silent preview'}
+ for(let [t,label] of info.markers){let b=document.createElement('button');b.textContent=label;b.onclick=()=>jump(t*fps);$('shots').append(b)}
+ jump(0)
+}
+for(let [key,f] of Object.entries(films))selector.add(new Option(f.title,key))
+selector.onchange=loadFilm;$('play').onclick=toggle;$('next').onclick=()=>jump(at+1);$('back').onclick=()=>jump(at-1)
+slider.oninput=()=>jump(+slider.value)
+window.onkeydown=e=>{if(e.target===selector)return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();jump(at+(e.key==='ArrowLeft'?-1:1))}}
+$('music').onchange=e=>{let f=e.target.files[0];if(!f)return;pause();if(snd.src)URL.revokeObjectURL(snd.src);snd.src=URL.createObjectURL(f);$('track').textContent=f.name}
+$('save').onclick=()=>{pause();expose(at/fps,3);let a=document.createElement('a');a.download=filmName+'-'+at+'.png';a.href=movie.toDataURL();a.click()}
+loadFilm()
+</script></html>

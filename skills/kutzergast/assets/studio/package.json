@@ -1,0 +1,1 @@
+{"name":"kutzergast-studio","version":"5.0.0","private":true,"engines":{"node":">=22.12"},"scripts":{"render":"node render.cjs"},"dependencies":{"puppeteer-core":"25.19.0"}}
